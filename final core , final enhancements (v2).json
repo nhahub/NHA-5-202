@@ -1,0 +1,3103 @@
+{
+  "updatedAt": "2026-11-28T11:05:37.169Z",
+  "createdAt": "2026-11-28T09:38:33.011Z",
+  "id": "1tPzuEIEdvGKNEhj",
+  "name": "final core , final enhancements (v2)",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.body.drive_file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -2048,
+        320
+      ],
+      "id": "b5a6bc93-ff9b-4295-8b2e-71e7301a73ad",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ngXLMa5ot75h5XjS",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-video-submission",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -2272,
+        320
+      ],
+      "id": "d7e4c229-3da8-4a6f-8d63-f31eed49b2d5",
+      "name": "Webhook",
+      "webhookId": "f4ebc25f-2151-4d6a-bb89-252edcf4fdd4"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/tmp/input.mp4",
+        "options": {}
+      },
+      "id": "1b2a5335-0306-4437-a288-caf715c7cfc2",
+      "name": "Save Video to /tmp",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -1600,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=ffmpeg -y {{ ($('Webhook').first().json.body?.reel_properties?.edit?.trim?.start_seconds || $('Webhook').first().json.body?.reel_properties?.edit?.trim_start_seconds) ? '-ss ' + ($('Webhook').first().json.body?.reel_properties?.edit?.trim?.start_seconds || $('Webhook').first().json.body?.reel_properties?.edit?.trim_start_seconds) : '' }} {{ ($('Webhook').first().json.body?.reel_properties?.edit?.trim?.end_seconds || $('Webhook').first().json.body?.reel_properties?.edit?.trim_end_seconds) ? '-to ' + ($('Webhook').first().json.body?.reel_properties?.edit?.trim?.end_seconds || $('Webhook').first().json.body?.reel_properties?.edit?.trim_end_seconds) : '' }} -i /tmp/input.mp4 -c:v libx264 -crf 23 -preset fast -pix_fmt yuv420p -vf \"{{ $('Webhook').first().json.body?.reel_properties?.edit?.crop?.ratio === '9:16' ? 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920' : ($('Webhook').first().json.body?.reel_properties?.edit?.crop?.ratio === '1:1' ? 'scale=1080:1080:force_original_aspect_ratio=increase,crop=1080:1080' : ($('Webhook').first().json.body?.reel_properties?.edit?.crop?.ratio === '16:9' ? 'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080' : 'scale=\\'min(1080,iw)\\':-2')) }}\" {{ $('Webhook').first().json.body?.reel_properties?.edit?.sound?.sound_on === false ? '-an' : '-c:a aac -b:a 128k' }} -movflags +faststart /tmp/output.mp4"
+      },
+      "id": "9ef73755-02ea-438e-80a5-fb3d1d78801e",
+      "name": "FFmpeg Compress",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -1376,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "=/tmp/output.mp4",
+        "options": {}
+      },
+      "id": "69fc840a-3743-4c1a-bb1e-b6cefbb4d8df",
+      "name": "Read Compressed Video",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=rm -f /tmp/input.mp4 /tmp/output.mp4"
+      },
+      "id": "3b58b6c7-227c-48cc-9d15-0b2b788dd0fd",
+      "name": "Cleanup Temp Files",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.title }}",
+        "regionCode": "EG",
+        "categoryId": "20",
+        "options": {
+          "description": "={{ $json.dis }}",
+          "notifySubscribers": true,
+          "privacyStatus": "public"
+        }
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        192
+      ],
+      "id": "e544b697-b09b-4795-aa1e-59db966ce04e",
+      "name": "Upload a video1",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "prGgmUZ4MSPpxUM9",
+          "name": "YouTube account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/1444580962065477/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTBeXvZAZChOtESIVM8YWCn7StLb0TFQv2fDOhfxA9L3n2RGT9mUwp9jO3poodKD105rwRliXJ8lewcsauBWZC49SE740E6YaZCIjKcGffjmhVd9ArxjVDwTVP1au7DhXpBz1Gp156CbsE78svZBK4FYJqeLAOuDEQBRx2A9Xcv7T5VJKCYD0gDONs"
+            },
+            {
+              "name": "description",
+              "value": "={{ $('Webhook').first().json.body?.description || ($json.title || $json.dis || 'Video') }}"
+            },
+            {
+              "name": "published",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "source",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -480,
+        0
+      ],
+      "id": "c60eff9e-5585-4dd5-a7e0-2f36051b83ca",
+      "name": "FB1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d10ad7b7-e755-43b8-a197-69dc0e304661",
+              "name": "title",
+              "value": "={{ $('Webhook').first().json.body?.title || $('Webhook').first().json.body?.record?.title || $json.title || 'My Video' }}",
+              "type": "string"
+            },
+            {
+              "id": "c97759d4-e525-4511-9b49-f6088cdc274b",
+              "name": "dis",
+              "value": "={{ $('Webhook').first().json.body?.description || $('Webhook').first().json.body?.record?.description || $json.description || $json.dis || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "body-pass-through",
+              "name": "body",
+              "value": "={{ $('Webhook').first().json.body }}",
+              "type": "object"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -928,
+        192
+      ],
+      "id": "d0b1e982-0fdd-4e59-ac34-de1efed5d615",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook').item.json.body.facebook }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "4dfc0c84-a8ff-46a3-943a-28c714c0e751"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "85afe7a9-3f81-46b5-8ad5-860699571344",
+                    "leftValue": "={{ $('Webhook').item.json.body.youtube }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1087bb83-b30b-4466-9d4c-2bdecc53045c",
+                    "leftValue": "={{ $('Webhook').item.json.body.instagram }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "allMatchingOutputs": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -704,
+        176
+      ],
+      "id": "20ae24eb-b073-433d-9175-34af868dd620",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -2272,
+        1360
+      ],
+      "id": "9812f771-82c7-4ab2-98aa-a023d38957f2",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $json['instagram id'] }}/insights",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "views,reach,total_interactions,likes,comments,shares,saved"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "430fbd5f-e861-409a-8ab6-cd5b09f41e31",
+      "name": "HTTP Request - Get IG Media1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1824,
+        1168
+      ],
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nfor (const inputItem of $input.all()) {\n  const metrics = inputItem.json?.data || [];\n  if (!metrics || metrics.length === 0) continue;\n\n  let mediaId = '';\n  let views = 0;\n  let reach = 0;\n  let totalInteractions = 0;\n  let likes = 0;\n  let comments = 0;\n  let shares = 0;\n  let saved = 0;\n\n  for (const item of metrics) {\n    if (!mediaId && item.id) {\n      mediaId = item.id.split('/')[0];\n    }\n    const val = (item.values && item.values.length > 0) ? Number(item.values[0].value) || 0 : 0;\n    switch (item.name) {\n      case 'views': views = val; break;\n      case 'reach': reach = val; break;\n      case 'total_interactions': totalInteractions = val; break;\n      case 'likes': likes = val; break;\n      case 'comments': comments = val; break;\n      case 'shares': shares = val; break;\n      case 'saved': saved = val; break;\n    }\n  }\n\n  results.push({\n    json: {\n      platform: 'instagram',\n      video_id: mediaId,\n      views,\n      reach,\n      total_interactions: totalInteractions,\n      likes,\n      comments,\n      shares,\n      saved\n    }\n  });\n}\n\nif (results.length === 0) {\n  return [{ json: { platform: 'instagram', video_id: 'none', views: 0, reach: 0, total_interactions: 0, likes: 0, comments: 0, shares: 0, saved: 0, note: 'No videos uploaded in the past 3 days' } }];\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        1168
+      ],
+      "id": "248ad549-0ffb-472e-8720-f7e21b63c9b7",
+      "name": "instagram filter"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $json['facebook id'] }}/video_insights",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "fb_reels_total_plays,post_video_avg_time_watched,post_video_social_actions"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTBeXvZAZChOtESIVM8YWCn7StLb0TFQv2fDOhfxA9L3n2RGT9mUwp9jO3poodKD105rwRliXJ8lewcsauBWZC49SE740E6YaZCIjKcGffjmhVd9ArxjVDwTVP1au7DhXpBz1Gp156CbsE78svZBK4FYJqeLAOuDEQBRx2A9Xcv7T5VJKCYD0gDONs"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b5e626c6-0249-4d09-b6ff-b682cebb1a43",
+      "name": "HTTP Request - Get FB Videos1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1824,
+        1360
+      ],
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\nfor (const inputItem of $input.all()) {\n  const metrics = inputItem.json?.data || [];\n  if (!metrics || metrics.length === 0) continue;\n\n  let videoId = '';\n  let plays = 0;\n  let avgWatchTimeMs = 0;\n  let comments = 0;\n  let reactions = 0;\n  let shares = 0;\n\n  for (const item of metrics) {\n    if (!videoId && item.id) {\n      videoId = item.id.split('/')[0];\n    }\n    const firstValue = (item.values && item.values.length > 0) ? item.values[0].value : null;\n    switch (item.name) {\n      case 'fb_reels_total_plays':\n        plays = Number(firstValue) || 0;\n        break;\n      case 'post_video_avg_time_watched':\n        avgWatchTimeMs = Number(firstValue) || 0;\n        break;\n      case 'post_video_social_actions':\n        if (typeof firstValue === 'object' && firstValue !== null) {\n          comments = firstValue.COMMENT || 0;\n          shares = firstValue.SHARE || 0;\n          reactions = (firstValue.LIKE || 0) + (firstValue.REACTION || 0);\n        }\n        break;\n    }\n  }\n\n  results.push({\n    json: {\n      platform: 'facebook',\n      video_id: videoId,\n      plays,\n      avg_watch_time_seconds: Number((avgWatchTimeMs / 1000).toFixed(2)),\n      comments,\n      shares,\n      reactions\n    }\n  });\n}\n\nif (results.length === 0) {\n  return [{ json: { platform: 'facebook', video_id: 'none', plays: 0, avg_watch_time_seconds: 0, comments: 0, shares: 0, reactions: 0, note: 'No videos uploaded in the past 3 days' } }];\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        1360
+      ],
+      "id": "d0e3039e-d4b1-4e3a-8429-0221e5177435",
+      "name": "filtering fb"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "get",
+        "videoId": "={{ $json['youtube id'] }}",
+        "part": [
+          "*",
+          "statistics",
+          "snippet"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -1824,
+        1552
+      ],
+      "id": "2a371a24-f47e-4959-8683-c82923b687ca",
+      "name": "Get a video",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "prGgmUZ4MSPpxUM9",
+          "name": "YouTube account 2"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function parseIsoDuration(durationStr) {\n  if (!durationStr) return 0;\n  const match = durationStr.match(/PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?/);\n  if (!match) return 0;\n  const hours = parseInt(match[1] || 0, 10);\n  const minutes = parseInt(match[2] || 0, 10);\n  const seconds = parseInt(match[3] || 0, 10);\n  return (hours * 3600) + (minutes * 60) + seconds;\n}\n\nconst results = [];\nfor (const item of $input.all()) {\n  const json = item.json || {};\n  if (!json.snippet && !json.statistics) continue;\n  const snippet = json.snippet || {};\n  const stats = json.statistics || {};\n  const content = json.contentDetails || {};\n\n  results.push({\n    json: {\n      platform: 'youtube',\n      video_id: json.id || 'unknown',\n      title: snippet.title || '',\n      views: Number(stats.viewCount) || 0,\n      likes: Number(stats.likeCount) || 0,\n      comments: Number(stats.commentCount) || 0,\n      duration_seconds: parseIsoDuration(content.duration)\n    }\n  });\n}\n\nif (results.length === 0) {\n  return [{ json: { platform: 'youtube', video_id: 'none', title: 'None', views: 0, likes: 0, comments: 0, duration_seconds: 0, note: 'No videos uploaded in the past 3 days' } }];\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        1552
+      ],
+      "id": "2bb5ca10-a154-4118-b687-4ddf5f7e8724",
+      "name": "filtering yt"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1376,
+        1344
+      ],
+      "id": "d000c7ac-7667-43bb-88bf-9877bb20b7f9",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        1360
+      ],
+      "id": "9240febd-45bc-49ea-9aa9-6a9643668086",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pull all processed videos directly from the 3 filtering nodes\nconst igItems = $('instagram filter').all().map(item => item.json);\nconst fbItems = $('filtering fb').all().map(item => item.json);\nconst ytItems = $('filtering yt').all().map(item => item.json);\n\n// Combine all videos across all platforms into one flat list\nconst allVideos = [...igItems, ...fbItems, ...ytItems];\n\nreturn [{\n  json: {\n    collected_at: new Date().toISOString(),\n    snapshot_data: JSON.stringify(allVideos),\n    all_videos: allVideos,\n    platforms: {\n      instagram: igItems,\n      facebook: fbItems,\n      youtube: ytItems\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -928,
+        1360
+      ],
+      "id": "ffcfe93f-fe4a-44f4-ab99-a631c45335f0",
+      "name": "Prepare Snapshot Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const currentItems = $('Aggregate').first().json.data || [];\nconst historyRows = $input.all().map(item => item.json);\n\nconst sorted = historyRows\n  .filter(r => r.collected_at || r['collected at'])\n  .sort((a, b) => new Date(b.collected_at || b['collected at']) - new Date(a.collected_at || a['collected at']));\n\nconst currentTimestamp = $('Prepare Snapshot Data').first().json.collected_at;\nconst previousRows = sorted.filter(r => (r.collected_at || r['collected at']) !== currentTimestamp).slice(0, 2);\n\nfunction safeParse(val) {\n  if (!val) return [];\n  if (Array.isArray(val)) return val;\n  if (typeof val === 'object') return val;\n  try { return JSON.parse(val); } catch (e) {\n    return [];\n  }\n}\n\nconst prevSnapshots = previousRows.map(r => ({\n  collected_at: r.collected_at || r['collected at'],\n  records: safeParse(r.snapshot_data)\n}));\n\nconst igCurrent = currentItems.filter(i => i.platform === 'instagram');\nconst fbCurrent = currentItems.filter(i => i.platform === 'facebook');\nconst ytCurrent = currentItems.filter(i => i.platform === 'youtube');\n\nconst igHistory = prevSnapshots.map(s => ({\n  collected_at: s.collected_at,\n  records: s.records.filter(i => i.platform === 'instagram')\n}));\n\nconst fbHistory = prevSnapshots.map(s => ({\n  collected_at: s.collected_at,\n  records: s.records.filter(i => i.platform === 'facebook')\n}));\n\nconst ytHistory = prevSnapshots.map(s => ({\n  collected_at: s.collected_at,\n  records: s.records.filter(i => i.platform === 'youtube')\n}));\n\nreturn [{\n  json: {\n    instagram: { current: igCurrent, history: igHistory },\n    facebook: { current: fbCurrent, history: fbHistory },\n    youtube: { current: ytCurrent, history: ytHistory }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        1360
+      ],
+      "id": "225f6f2c-f34d-4d3a-b045-6b9d3603d760",
+      "name": "Separate Platform Data & History"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Task:\nAnalyze current Instagram Reels metrics and compare them with previous historical snapshots.\n\nRole:\nYou are an expert Instagram Reels Analytics Specialist. Your ONLY responsibility is Instagram. Do NOT mention or invent metrics for any other platform.\n\nCurrent Instagram Data:\n{{ JSON.stringify($json.instagram.current) }}\n\nPrevious Instagram Snapshots:\n{{ JSON.stringify($json.instagram.history) }}\n\nGuidelines:\n1. Analyze each reel by its video_id, noting views (plays), reach, interactions, likes, comments, shares, and saves.\n2. If no videos were uploaded (or 0 views), state this clearly.\n3. Compare against previous snapshots if available; state exact percentage changes or state that history is insufficient.\n4. Provide 2 actionable recommendations for hooks, captions, and reel format.\n\nFormat:\nReturn a concise, professional markdown report under the heading '### 📸 Instagram Performance Report'.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        848
+      ],
+      "id": "b3bb099f-bbf6-44df-8bcd-ce4ae081deb9",
+      "name": "Instagram Specialist AI",
+      "retryOnFail": true,
+      "waitBetweenTries": 999,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Task:\nAnalyze current Facebook Video/Reels metrics and compare them with previous historical snapshots.\n\nRole:\nYou are an expert Facebook Video Analytics Specialist. Your ONLY responsibility is Facebook. Do NOT mention or invent metrics for any other platform.\n\nCurrent Facebook Data:\n{{ JSON.stringify($json.facebook.current) }}\n\nPrevious Facebook Snapshots:\n{{ JSON.stringify($json.facebook.history) }}\n\nGuidelines:\n1. Analyze each video by its video_id, noting plays, average watch time (seconds), comments, shares, and reactions.\n2. If no videos were uploaded, state this clearly.\n3. Compare against previous snapshots if available; calculate changes or state that history is insufficient.\n4. Provide 2 actionable recommendations to increase watch time and comment discussions.\n\nFormat:\nReturn a concise, professional markdown report under the heading '### 🔵 Facebook Video Performance Report'.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        1248
+      ],
+      "id": "5cd9a84e-ef0c-4c87-b44a-77031f315d26",
+      "name": "Facebook Specialist AI",
+      "retryOnFail": true,
+      "waitBetweenTries": 999,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Task:\nAnalyze current YouTube video metrics and compare them with previous historical snapshots.\n\nRole:\nYou are an expert YouTube Analytics Strategist. Your ONLY responsibility is YouTube. Do NOT mention or invent metrics for any other platform.\n\nCurrent YouTube Data:\n{{ JSON.stringify($json.youtube.current) }}\n\nPrevious YouTube Snapshots:\n{{ JSON.stringify($json.youtube.history) }}\n\nGuidelines:\n1. Analyze each video by its title and video_id, noting views, likes, comments, and duration.\n2. If no videos were uploaded, state this clearly.\n3. Compare against previous snapshots if available; calculate changes or state that history is insufficient.\n4. Provide 2 actionable recommendations for YouTube title framing, length, and viewer retention.\n\nFormat:\nReturn a concise, professional markdown report under the heading '### 🔴 YouTube Performance Report'.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        1760
+      ],
+      "id": "32f73f9d-c63d-4c56-96a6-63d9589eebf0",
+      "name": "YouTube Specialist AI",
+      "retryOnFail": true,
+      "waitBetweenTries": 999,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        320,
+        1344
+      ],
+      "id": "29e513dd-ee65-436a-a74b-96b2a74fcb01",
+      "name": "Merge Specialist Reports"
+    },
+    {
+      "parameters": {
+        "jsCode": "const igReport = $('Instagram Specialist AI').first().json.output || $('Instagram Specialist AI').first().json.text || '';\nconst fbReport = $('Facebook Specialist AI').first().json.output || $('Facebook Specialist AI').first().json.text || '';\nconst ytReport = $('YouTube Specialist AI').first().json.output || $('YouTube Specialist AI').first().json.text || '';\n\nreturn [{\n  json: {\n    instagram_report: igReport,\n    facebook_report: fbReport,\n    youtube_report: ytReport\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        1360
+      ],
+      "id": "70c20ddf-8949-427b-a7ee-fbdec905de00",
+      "name": "Combine Specialist Reports"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Task:\nYou are the Chief Social Media Strategist.\nYou have received 3 independent, verified reports from your platform specialists (Instagram, Facebook, YouTube).\n\nSpecialist Reports:\nInstagram Report:\n{{ $json.instagram_report }}\n\nFacebook Report:\n{{ $json.facebook_report }}\n\nYouTube Report:\n{{ $json.youtube_report }}\n\nObjective:\nSynthesize these 3 reports into a high-level executive performance email.\n\nFormat:\nReturn a JSON object containing:\n{\n  \"subject\": \"Social Media Performance Report (Past 3 Days)\",\n  \"body\": \"Professional email with executive summary, highlights per channel, and actionable next steps.\"\n}\n\nEmail Body Structure:\n1. Executive Summary: What was the overarching trend across all channels?\n2. Instagram Highlights: Summary of findings from the Instagram specialist.\n3. Facebook Highlights: Summary of findings from the Facebook specialist.\n4. YouTube Highlights: Summary of findings from the YouTube specialist.\n5. Content Action Plan: 3 clear recommendations for the next video batch.\n\nConstraints:\n- Base all insights strictly on the specialist reports. Do NOT invent numbers.\n- Return valid JSON only.",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        808,
+        1360
+      ],
+      "id": "f2c767c2-dddf-4cab-99c5-722372227bc9",
+      "name": "Chief Content Strategist AI",
+      "retryOnFail": true,
+      "waitBetweenTries": 999,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "model": "beam",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        776,
+        1576
+      ],
+      "id": "c766eb70-6d9e-4aae-b041-fbe5a033354f",
+      "name": "Ollama - Chief Strategist",
+      "credentials": {
+        "ollamaApi": {
+          "id": "IjnsmUVgjqbNbyFt",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"Social Media Performance Report\",\n  \"body\": \"Executive briefing text containing verified findings and next steps across Instagram, Facebook, and YouTube.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1032,
+        1576
+      ],
+      "id": "5f6f39ad-083e-4d08-92d5-022366157536",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "sendTo": "abyouseffan@gmail.com",
+        "subject": "={{ $json.output.subject }}",
+        "message": "={{ $json.output.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        1456
+      ],
+      "id": "1db4b5af-52ef-4598-bd9f-b378569e903e",
+      "name": "Send a message",
+      "webhookId": "c3b716e3-e39f-4325-8bc0-d4a1767aead5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DL0R35zNHmY8dwLG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        904,
+        1576
+      ],
+      "id": "45961280-080f-4658-899c-3d012c354197",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yLHl1yLD8RWBf1f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "facebook"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "facebook id": "={{ $json.id }}",
+            "title": "={{ $('Webhook').item.json.body.record.title }}",
+            "ratio": "={{ $('Webhook').item.json.body.reel_properties.edit.crop.ratio }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "facebook id",
+              "displayName": "facebook id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created at",
+              "displayName": "created at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ratio",
+              "displayName": "ratio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "b7803c61-c3ec-4f69-a561-03ba4cff1fc1",
+      "name": "facebook table",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "youtube"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "youtube id": "={{ $json.uploadId }}",
+            "ratio": "={{ $('Webhook').item.json.body.reel_properties.edit.crop.ratio }}",
+            "title": "={{ $('Webhook').item.json.body.record.title }}",
+            "description": "={{ $('Webhook').item.json.body.record.description }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "youtube id",
+              "displayName": "youtube id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created at",
+              "displayName": "created at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ratio",
+              "displayName": "ratio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -256,
+        192
+      ],
+      "id": "7526e84b-68cb-49cd-8387-c05e8b88a50c",
+      "name": "youtube table",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "snapshot",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "created_at": "={{ $json.collected_at }}",
+            "snapshot": "={{ $json.snapshot_data }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "snapshot",
+              "displayName": "snapshot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "collected at",
+              "displayName": "collected at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -704,
+        1360
+      ],
+      "id": "0ebad501-b10d-4a8f-8a0b-e319425e5cc5",
+      "name": "Save Snapshot to Supabase",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "snapshot",
+          "mode": "name"
+        },
+        "limit": 10,
+        "where": {
+          "values": []
+        },
+        "sort": {
+          "values": [
+            {
+              "column": "created_at",
+              "direction": "DESC"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -480,
+        1360
+      ],
+      "id": "6b96a3b8-067d-4d89-af36-ed57ca88ef01",
+      "name": "Read History from Supabase",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "instagram",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "created at",
+              "condition": ">=",
+              "value": "={{ new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -2048,
+        1168
+      ],
+      "id": "1d88a971-fc42-46cb-a85a-6db0a97a2a69",
+      "name": "Get IG IDs",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "facebook",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "created at",
+              "condition": ">=",
+              "value": "={{ new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -2048,
+        1360
+      ],
+      "id": "f29abb6c-770d-4015-ae0b-ecf877f8e2ea",
+      "name": "Get FB IDs",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "youtube",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "created at",
+              "condition": ">=",
+              "value": "={{ new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -2048,
+        1552
+      ],
+      "id": "6b1685ee-6bfc-41ee-952b-0edd0632665e",
+      "name": "Get YT IDs",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "private analysis",
+          "mode": "list",
+          "cachedResultName": "private analysis"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ai_response": "={{ $json.output.body }}",
+            "snapshot": "={{ $('Read History from Supabase').item.json.snapshot }}",
+            "analysis": "="
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "analysis",
+              "displayName": "analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "snapshot",
+              "displayName": "snapshot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ai_response",
+              "displayName": "ai_response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1232,
+        1264
+      ],
+      "id": "dd3ccebb-6bc0-4d18-8c34-db5f300aaf8d",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        1080
+      ],
+      "id": "c40525fd-9cf6-425a-bc02-d8a7aa0c2f93",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yLHl1yLD8RWBf1f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        1480
+      ],
+      "id": "c26ebd61-b76b-41e1-a2fa-5b6c9814790d",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yLHl1yLD8RWBf1f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        1976
+      ],
+      "id": "e2b8a178-ee20-4ba8-8aa4-4f01e53c0f99",
+      "name": "Google Gemini Chat Model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yLHl1yLD8RWBf1f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://ymyhyoqcnscdginwxxkz.supabase.co/storage/v1/object/instagram-videos/reel_{{ $('Webhook').first().json.body?.drive_file_id || Date.now() }}.mp4",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sb_secret_tgJ6zQYPuWRhbvz8siDOOA_PV1s1-JB"
+            },
+            {
+              "name": "apikey",
+              "value": "sb_secret_tgJ6zQYPuWRhbvz8siDOOA_PV1s1-JB"
+            },
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            },
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -480,
+        384
+      ],
+      "id": "7e22de5c-82da-445d-bff7-bbc25c607210",
+      "name": "1. Upload to Supabase"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/17841460513184687/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "REELS"
+            },
+            {
+              "name": "video_url",
+              "value": "=https://ymyhyoqcnscdginwxxkz.supabase.co/storage/v1/object/public/instagram-videos/reel_{{ $('Webhook').first().json.body?.drive_file_id || Date.now() }}.mp4"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Webhook').first().json.body?.description || $json.dis || $json.title || '' }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            },
+            {
+              "name": "is_ai_generated",
+              "value": "={{ $('Webhook').first().json.body?.reel_properties?.metadata?.is_ai_generated ? true : false }}"
+            },
+            {
+              "name": "share_to_feed",
+              "value": "={{ $('Webhook').first().json.body?.reel_properties?.advanced?.share_to_feed ?? true }}"
+            },
+            {
+              "name": "thumb_offset",
+              "value": "={{ $('Webhook').first().json.body?.reel_properties?.edit?.cover?.thumb_offset_ms || 1500 }}"
+            },
+            {
+              "name": "published",
+              "value": "={{ !$('Webhook').first().json.body?.reel_properties?.scheduling?.is_scheduled }}"
+            },
+            {
+              "name": "scheduled_publish_time",
+              "value": "={{ $('Webhook').first().json.body?.reel_properties?.scheduling?.publish_time_unix || null }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c278eee4-c2b8-4b8a-a055-1442d1f5a833",
+      "name": "2. Create Reel Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -256,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "b1036691-c0a1-41f4-ae78-11b69ab2906e",
+      "name": "3. Wait for Video Processing",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -32,
+        384
+      ],
+      "webhookId": "84272396-8a8f-4ade-9d7f-8ade7a8aeeb1"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $('2. Create Reel Container').item.json.id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "status_code,status"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e84fcb5d-a258-4562-b5b8-c11c00d0f974",
+      "name": "4. Check Container Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-ready-condition",
+              "leftValue": "={{ $json.status_code }}",
+              "rightValue": "FINISHED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9f8c7c15-02df-490e-8a0f-b92fb0da0118",
+      "name": "5. Is Processing Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/17841460513184687/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('2. Create Reel Container').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7deeb842-7a1f-43eb-b3b0-49952a1f8236",
+      "name": "6. Publish Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "instagram",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "instagram id": "={{ $json.id }}",
+            "title": "={{ $('Webhook').item.json.body.record?.title || $('Webhook').item.json.body.title || '' }}",
+            "ratio": "={{ $('Webhook').item.json.body.reel_properties?.edit?.crop?.ratio || '9:16' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "instagram id",
+              "displayName": "instagram id",
+              "required": true,
+              "display": true,
+              "type": "string"
+            },
+            {
+              "id": "created at",
+              "displayName": "created at",
+              "required": false,
+              "display": true,
+              "type": "dateTime"
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "display": true,
+              "type": "string"
+            },
+            {
+              "id": "ratio",
+              "displayName": "ratio",
+              "required": false,
+              "display": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        864,
+        384
+      ],
+      "id": "6db598d7-1036-4fe6-8153-b3b7f8563768",
+      "name": "instagram table",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "meta-comments",
+        "options": {}
+      },
+      "id": "b4c3e07e-4fdd-4fa2-97b9-c799b0dc6cba",
+      "name": "Webhook - Meta Comments",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -2272,
+        2192
+      ],
+      "webhookId": "meta-auto-reply-webhook-uuid"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\n\nconst OWN_FB_ID = '1444580962065477';\nconst OWN_IG_ID = '17841460513184687';\n\nfor (const item of items) {\n  const body = item.json.body || item.json;\n\n  // 1. Direct Simulator Payload (from Streamlit / testing)\n  if (body.comment && body.platform) {\n    results.push({\n      json: {\n        comment_id: body.comment_id || ('sim_' + Date.now()),\n        platform: body.platform,\n        username: body.username || '@customer_test',\n        text: body.comment,\n        channel: body.channel || 'Public Reply',\n        parent_id: body.post_id || body.media_id || 'test_parent'\n      }\n    });\n    continue;\n  }\n\n  // 2. Meta Webhook format (Instagram or Facebook)\n  if (body.entry && Array.isArray(body.entry)) {\n    for (const entry of body.entry) {\n      if (!entry.changes || !Array.isArray(entry.changes)) continue;\n\n      for (const change of entry.changes) {\n        const val = change.value;\n        if (!val) continue;\n\n        // Ignore deletions or non-add verbs\n        if (val.verb && val.verb !== 'add') continue;\n\n        // Instagram Comment\n        if (change.field === 'comments') {\n          // Drop own comments\n          if (val.from && (val.from.id === OWN_IG_ID || val.from.username === 'ibrahimabdotesting')) {\n            continue;\n          }\n          const commentText = val.text || '';\n          if (!commentText.trim()) continue;\n\n          results.push({\n            json: {\n              comment_id: val.id,\n              platform: 'Instagram',\n              username: val.from ? ('@' + val.from.username) : '@user',\n              text: commentText,\n              channel: 'Public Reply',\n              parent_id: val.media ? val.media.id : ''\n            }\n          });\n        }\n\n        // Facebook Comment\n        if (change.field === 'feed' && val.item === 'comment') {\n          // Drop own comments\n          if (val.sender_id === OWN_FB_ID || (val.from && val.from.id === OWN_FB_ID)) {\n            continue;\n          }\n          const commentText = val.message || '';\n          if (!commentText.trim()) continue;\n\n          results.push({\n            json: {\n              comment_id: val.comment_id,\n              platform: 'Facebook',\n              username: val.sender_name || (val.from ? val.from.name : 'Customer'),\n              text: commentText,\n              channel: 'Public Reply',\n              parent_id: val.post_id || ''\n            }\n          });\n        }\n      }\n    }\n  }\n}\n\nreturn results;"
+      },
+      "id": "fd81ac57-67f1-45dd-9607-3dbdd2ec01ed",
+      "name": "Filter & Normalize Comment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2048,
+        2192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COUNT(*)::int as count FROM public.replied_comments WHERE comment_id = '{{ $json.comment_id }}';",
+        "options": {}
+      },
+      "id": "da1abe0f-aba2-46ca-9110-9c623a0af84c",
+      "name": "Check Anti-Loop Gate",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -1824,
+        2192
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-replied",
+              "leftValue": "={{ Number($json.count) }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5e0eab21-7e5d-4ed4-a842-c425bce9160b",
+      "name": "Is Already Replied?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1600,
+        2192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_agg(p) as products FROM (SELECT sku, product_name, price, stock_status, shipping_info, details FROM public.products ORDER BY id ASC) p;",
+        "options": {}
+      },
+      "id": "76ff6d8b-df98-469c-a9f5-8456ea3969a0",
+      "name": "Query Product Catalog (RDS)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -1376,
+        2192
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Role:\nYou are an expert, friendly, and highly professional social media customer care specialist for our official brand on {{ $('Filter & Normalize Comment').item.json.platform }}.\n\nProduct Catalog Knowledge (Grounded from AWS RDS):\n{{ JSON.stringify($json.products, null, 2) }}\n\nCustomer Query:\nUser: {{ $('Filter & Normalize Comment').item.json.username }}\nComment: \"{{ $('Filter & Normalize Comment').item.json.text }}\"\n\nMANDATORY RULES:\n1. Strictly ground all pricing, availability, and warranty facts ONLY from the product catalog above. Never invent or guess numbers.\n2. If the customer asks about a specific item, state the SKU/Name, exact price, and stock status directly.\n3. Keep your reply concise (1 to 2 short sentences), warm, and helpful.\n4. Do NOT output quotes, markdown fences, or role labels—output ONLY the final customer-facing reply text.",
+        "options": {}
+      },
+      "id": "601c321d-678e-4181-ac47-183672c2627e",
+      "name": "Customer Care AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1152,
+        2192
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 999,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "maxOutputTokens": 200,
+          "temperature": 0.1
+        }
+      },
+      "id": "2826bf53-7fbb-4e17-aba7-2e569defbb83",
+      "name": "Google Gemini Chat Model - Auto-Reply",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1080,
+        2408
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yLHl1yLD8RWBf1f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Filter & Normalize Comment').item.json.platform }}",
+                    "rightValue": "Instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Filter & Normalize Comment').item.json.platform }}",
+                    "rightValue": "Facebook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ced0574f-9c89-434e-a6bb-b18170d116c1",
+      "name": "Switch Platform (IG or FB)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -800,
+        2192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $('Filter & Normalize Comment').item.json.comment_id }}/replies",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.output }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d73001db-bf7a-47ed-a000-d085a34a798f",
+      "name": "HTTP Request - Reply to Instagram Comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -576,
+        2096
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $('Filter & Normalize Comment').item.json.comment_id }}/comments",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.output }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTBeXvZAZChOtESIVM8YWCn7StLb0TFQv2fDOhfxA9L3n2RGT9mUwp9jO3poodKD105rwRliXJ8lewcsauBWZC49SE740E6YaZCIjKcGffjmhVd9ArxjVDwTVP1au7DhXpBz1Gp156CbsE78svZBK4FYJqeLAOuDEQBRx2A9Xcv7T5VJKCYD0gDONs"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eaaad3e6-0fbc-4a8e-9d26-12bb637a6fc3",
+      "name": "HTTP Request - Reply to Facebook Comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -576,
+        2288
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "replied_comments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "comment_id": "={{ $('Filter & Normalize Comment').item.json.comment_id }}",
+            "platform": "={{ $('Filter & Normalize Comment').item.json.platform }}",
+            "username": "={{ $('Filter & Normalize Comment').item.json.username }}",
+            "comment_text": "={{ $('Filter & Normalize Comment').item.json.text }}",
+            "ai_reply": "={{ $('Customer Care AI Agent').item.json.output }}",
+            "status": "Sent",
+            "latency": "2.4s"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "e2566c88-9495-46e0-885d-13a066aa6d33",
+      "name": "Log to replied_comments",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -352,
+        2192
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "meta-comments",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a0558147-5fc1-4e48-baab-f056fde393f8",
+      "name": "Webhook - Meta Verification (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -2272,
+        2512
+      ],
+      "webhookId": "meta-verify-webhook-uuid"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query ? $json.query['hub.challenge'] : $json['hub.challenge'] }}",
+        "options": {}
+      },
+      "id": "90bf6659-79fb-4181-bb2c-eafc2b17cde4",
+      "name": "Respond - Meta Verification Challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -2048,
+        2512
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fd193a51-419c-417e-9c22-b5f843d5428f",
+              "leftValue": "={{ $json.body.media_type }}",
+              "rightValue": "photo",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1824,
+        320
+      ],
+      "id": "9412845f-9408-4df6-93e3-0e6917243d1b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/1444580962065477/photos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTBeXvZAZChOtESIVM8YWCn7StLb0TFQv2fDOhfxA9L3n2RGT9mUwp9jO3poodKD105rwRliXJ8lewcsauBWZC49SE740E6YaZCIjKcGffjmhVd9ArxjVDwTVP1au7DhXpBz1Gp156CbsE78svZBK4FYJqeLAOuDEQBRx2A9Xcv7T5VJKCYD0gDONs"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.body.title }}"
+            },
+            {
+              "name": "published",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "source",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -1376,
+        416
+      ],
+      "id": "bf72ff02-a9b7-4d6a-9f6c-5a9c33b82710",
+      "name": "FB"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook').item.json.body.facebook }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "4dfc0c84-a8ff-46a3-943a-28c714c0e751"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1087bb83-b30b-4466-9d4c-2bdecc53045c",
+                    "leftValue": "={{ $('Webhook').item.json.body.instagram }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "allMatchingOutputs": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1600,
+        608
+      ],
+      "id": "633ae61c-4d0e-4b50-bda3-9f21085bd758",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "facebook"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "facebook id": "={{ $json.id }}",
+            "title": "={{ $('Webhook').item.json.body.record.title }}",
+            "ratio": "={{ $('Webhook').item.json.body.reel_properties.edit.crop.ratio }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "facebook id",
+              "displayName": "facebook id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created at",
+              "displayName": "created at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ratio",
+              "displayName": "ratio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -1152,
+        416
+      ],
+      "id": "692d36a9-2c6e-4b73-a477-57610fb76504",
+      "name": "facebook table1",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://ymyhyoqcnscdginwxxkz.supabase.co/storage/v1/object/instagram-videos/photo_{{ $('Webhook').first().json.body.drive_file_id }}.jpg",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sb_secret_tgJ6zQYPuWRhbvz8siDOOA_PV1s1-JB"
+            },
+            {
+              "name": "apikey",
+              "value": "sb_secret_tgJ6zQYPuWRhbvz8siDOOA_PV1s1-JB"
+            },
+            {
+              "name": "Content-Type",
+              "value": "image/jpeg"
+            },
+            {
+              "name": "x-upsert",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1376,
+        624
+      ],
+      "id": "267b5028-d183-4076-9e31-3b0da10dd04a",
+      "name": "1. Upload to Supabase1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/17841460513184687/media",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "caption",
+              "value": "={{ $('Webhook').first().json.body?.description || $json.dis || $json.title || '' }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            },
+            {
+              "name": "image_url",
+              "value": "=https://ymyhyoqcnscdginwxxkz.supabase.co/storage/v1/object/public/instagram-videos/photo_{{ $('Webhook').first().json.body.drive_file_id }}.jpg"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4da79ab0-da24-4cb3-af44-c90a4f399255",
+      "name": "2. Create Reel Container1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1152,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "f41b4fc1-d49f-4b49-9658-0b6c8cde9d9e",
+      "name": "3. Wait for Video Processing1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -928,
+        624
+      ],
+      "webhookId": "84272396-8a8f-4ade-9d7f-8ade7a8aeeb1"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $('2. Create Reel Container1').item.json.id }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "status_code,status"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "384256c6-1153-46dc-a243-ea41e9c7e50b",
+      "name": "4. Check Container Status1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -704,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-ready-condition",
+              "leftValue": "={{ $json.status_code }}",
+              "rightValue": "FINISHED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "46979f13-d9a6-4f27-bfb3-17aad9dbc1b2",
+      "name": "5. Is Processing Finished?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/17841460513184687/media_publish",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('2. Create Reel Container1').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAQDJ3G1G78BTN0GB2sQeQ3jsH4vMm9Dh1kIMJvqaBdKZBLSJV5mu1wGMxcrbLZANyvfHbH6gwug7O783l5idnu5SMJQiagvryK2DxkNMwI45QNp0qjRJrrrwwqZCbEtPL6pZCQF7rCKZAG9CUOIyLNgMhQE9YSUaEYN1839YjQ5CGiiOF83QOv16vJMtGAZDZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9dca8d21-6fa8-4527-819b-4ab8e7cc8a67",
+      "name": "6. Publish Reel1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -256,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "instagram",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "instagram id": "={{ $json.id }}",
+            "title": "={{ $('Webhook').item.json.body.record?.title || $('Webhook').item.json.body.title || '' }}",
+            "ratio": "={{ $('Webhook').item.json.body.reel_properties?.edit?.crop?.ratio || '9:16' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "instagram id",
+              "displayName": "instagram id",
+              "required": true,
+              "display": true,
+              "type": "string"
+            },
+            {
+              "id": "created at",
+              "displayName": "created at",
+              "required": false,
+              "display": true,
+              "type": "dateTime"
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "display": true,
+              "type": "string"
+            },
+            {
+              "id": "ratio",
+              "displayName": "ratio",
+              "required": false,
+              "display": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -32,
+        624
+      ],
+      "id": "edd5c0cd-9230-40e5-9188-972b1cd1b20c",
+      "name": "instagram table1",
+      "credentials": {
+        "postgres": {
+          "id": "1XNN1DMNBvdpIs5c",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Compressed Video": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Cleanup Temp Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a video1": {
+      "main": [
+        [
+          {
+            "node": "youtube table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB1": {
+      "main": [
+        [
+          {
+            "node": "facebook table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "FB1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload a video1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "1. Upload to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get YT IDs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get IG IDs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get FB IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Get IG Media1": {
+      "main": [
+        [
+          {
+            "node": "instagram filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "instagram filter": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Get FB Videos1": {
+      "main": [
+        [
+          {
+            "node": "filtering fb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "filtering fb": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get a video": {
+      "main": [
+        [
+          {
+            "node": "filtering yt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "filtering yt": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Prepare Snapshot Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Snapshot Data": {
+      "main": [
+        [
+          {
+            "node": "Save Snapshot to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separate Platform Data & History": {
+      "main": [
+        [
+          {
+            "node": "Instagram Specialist AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Facebook Specialist AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "YouTube Specialist AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Specialist AI": {
+      "main": [
+        [
+          {
+            "node": "Merge Specialist Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Specialist AI": {
+      "main": [
+        [
+          {
+            "node": "Merge Specialist Reports",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "YouTube Specialist AI": {
+      "main": [
+        [
+          {
+            "node": "Merge Specialist Reports",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Specialist Reports": {
+      "main": [
+        [
+          {
+            "node": "Combine Specialist Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Specialist Reports": {
+      "main": [
+        [
+          {
+            "node": "Chief Content Strategist AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chief Content Strategist AI": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama - Chief Strategist": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chief Content Strategist AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Chief Content Strategist AI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Snapshot to Supabase": {
+      "main": [
+        [
+          {
+            "node": "Read History from Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read History from Supabase": {
+      "main": [
+        [
+          {
+            "node": "Separate Platform Data & History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Video to /tmp": {
+      "main": [
+        [
+          {
+            "node": "FFmpeg Compress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FFmpeg Compress": {
+      "main": [
+        [
+          {
+            "node": "Read Compressed Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get IG IDs": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Get IG Media1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get FB IDs": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Get FB Videos1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get YT IDs": {
+      "main": [
+        [
+          {
+            "node": "Get a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chief Content Strategist AI",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Instagram Specialist AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Facebook Specialist AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "YouTube Specialist AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Upload to Supabase": {
+      "main": [
+        [
+          {
+            "node": "2. Create Reel Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Create Reel Container": {
+      "main": [
+        [
+          {
+            "node": "3. Wait for Video Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Wait for Video Processing": {
+      "main": [
+        [
+          {
+            "node": "4. Check Container Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Check Container Status": {
+      "main": [
+        [
+          {
+            "node": "5. Is Processing Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Is Processing Finished?": {
+      "main": [
+        [
+          {
+            "node": "6. Publish Reel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3. Wait for Video Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Publish Reel": {
+      "main": [
+        [
+          {
+            "node": "instagram table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Meta Comments": {
+      "main": [
+        [
+          {
+            "node": "Filter & Normalize Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Normalize Comment": {
+      "main": [
+        [
+          {
+            "node": "Check Anti-Loop Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Anti-Loop Gate": {
+      "main": [
+        [
+          {
+            "node": "Is Already Replied?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Already Replied?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Query Product Catalog (RDS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Product Catalog (RDS)": {
+      "main": [
+        [
+          {
+            "node": "Customer Care AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model - Auto-Reply": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Customer Care AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Care AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch Platform (IG or FB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Platform (IG or FB)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Reply to Instagram Comment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request - Reply to Facebook Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Reply to Instagram Comment": {
+      "main": [
+        [
+          {
+            "node": "Log to replied_comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Reply to Facebook Comment": {
+      "main": [
+        [
+          {
+            "node": "Log to replied_comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Meta Verification (GET)": {
+      "main": [
+        [
+          {
+            "node": "Respond - Meta Verification Challenge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Video to /tmp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FB": {
+      "main": [
+        [
+          {
+            "node": "facebook table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "FB",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "1. Upload to Supabase1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Upload to Supabase1": {
+      "main": [
+        [
+          {
+            "node": "2. Create Reel Container1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Create Reel Container1": {
+      "main": [
+        [
+          {
+            "node": "3. Wait for Video Processing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Wait for Video Processing1": {
+      "main": [
+        [
+          {
+            "node": "4. Check Container Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Check Container Status1": {
+      "main": [
+        [
+          {
+            "node": "5. Is Processing Finished?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Is Processing Finished?1": {
+      "main": [
+        [
+          {
+            "node": "6. Publish Reel1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "3. Wait for Video Processing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Publish Reel1": {
+      "main": [
+        [
+          {
+            "node": "instagram table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    }
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "2feb0d36-6a8a-41e8-af7f-0138471162cb",
+  "activeVersionId": "37e350fb-fa85-48d0-a1f9-720f6614da00",
+  "versionCounter": 54,
+  "triggerCount": 4,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-11-28T09:38:33.016Z",
+      "createdAt": "2026-11-28T09:38:33.016Z",
+      "role": "workflow:owner",
+      "workflowId": "1tPzuEIEdvGKNEhj",
+      "projectId": "gOSxA70raHv9MSrm",
+      "project": {
+        "updatedAt": "2026-10-13T16:23:00.401Z",
+        "createdAt": "2026-10-06T13:00:30.399Z",
+        "id": "gOSxA70raHv9MSrm",
+        "name": "ibrahim abdo <abyouseffan@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "98c227b9-ea1a-49d4-8db1-9a94b43fc1d4"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}
